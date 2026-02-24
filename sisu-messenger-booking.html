@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sisu — Book Your Visit</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sisu:#4f46e5;--sisu-light:#6366f1;--sisu-pale:#eef2ff;
+  --navy:#1e1b4b;--bg:#f0f2f5;--white:#fff;
+  --stone:#e4e6eb;--muted:#65676b;--text:#1c1e21;
+  --success:#22c55e;--promo:#ef4444;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+
+.chat-header{background:var(--white);padding:12px 16px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--stone);flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,0.08)}
+.header-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--sisu),var(--sisu-light));display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;box-shadow:0 2px 8px rgba(79,70,229,0.3)}
+.header-info .name{font-weight:700;font-size:16px;color:var(--navy)}
+.header-info .status{font-size:12px;color:var(--success);display:flex;align-items:center;gap:4px}
+.header-info .status::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--success);display:inline-block}
+.header-logo{margin-left:auto;font-weight:700;font-size:18px;letter-spacing:0.12em;color:var(--navy);opacity:0.7}
+
+/* Progress bar */
+.progress-wrap{background:var(--white);padding:10px 16px 12px;border-bottom:1px solid var(--stone);flex-shrink:0}
+.progress-steps{display:flex;align-items:center;justify-content:space-between;position:relative;margin-bottom:6px}
+.progress-steps::before{content:'';position:absolute;top:50%;left:0;right:0;height:2px;background:var(--stone);transform:translateY(-50%);z-index:0}
+.progress-fill{position:absolute;top:50%;left:0;height:2px;background:var(--sisu);transform:translateY(-50%);z-index:1;transition:width 0.5s cubic-bezier(0.16,1,0.3,1)}
+.p-step{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;z-index:2;transition:all 0.4s cubic-bezier(0.16,1,0.3,1);flex-shrink:0;border:2px solid var(--stone);background:var(--white);color:var(--muted)}
+.p-step.done{background:var(--sisu);border-color:var(--sisu);color:white}
+.p-step.active{background:var(--sisu);border-color:var(--sisu);color:white;box-shadow:0 0 0 4px rgba(79,70,229,0.2)}
+.p-step.active::after{content:'';position:absolute;width:32px;height:32px;border-radius:50%;border:2px solid rgba(79,70,229,0.3);animation:pulse-ring 1.5s infinite}
+.progress-labels{display:flex;justify-content:space-between}
+.p-label{font-size:10px;font-weight:600;color:var(--muted);text-align:center;transition:color 0.3s;flex:1}
+.p-label.active{color:var(--sisu)}
+.p-label.done{color:var(--sisu);opacity:0.6}
+@keyframes pulse-ring{0%{transform:scale(1);opacity:0.6}100%{transform:scale(1.5);opacity:0}}
+
+.messages-area{flex:1;overflow-y:auto;padding:16px 16px 0;display:flex;flex-direction:column;gap:4px}
+.messages-area::-webkit-scrollbar{width:4px}
+.messages-area::-webkit-scrollbar-thumb{background:var(--stone);border-radius:4px}
+
+.msg-row{display:flex;align-items:flex-end;gap:8px;margin-bottom:2px;animation:popIn 0.35s cubic-bezier(0.34,1.56,0.64,1)}
+.msg-row.user{flex-direction:row-reverse}
+.msg-avatar{width:30px;height:30px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,var(--sisu),var(--sisu-light));display:flex;align-items:center;justify-content:center;font-size:14px}
+
+.bubble{max-width:78%;padding:10px 14px;border-radius:18px;line-height:1.45;font-size:15px}
+.bubble.sisu{background:var(--white);color:var(--text);border-bottom-left-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,0.1)}
+.bubble.user{background:var(--sisu);color:white;border-bottom-right-radius:4px}
+
+.typing-dots{display:flex;gap:4px;padding:4px 2px}
+.typing-dots span{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:bounce 1.2s infinite}
+.typing-dots span:nth-child(2){animation-delay:0.2s}
+.typing-dots span:nth-child(3){animation-delay:0.4s}
+
+.input-area{background:var(--white);border-top:1px solid var(--stone);padding:12px 16px;flex-shrink:0}
+.chips-wrap{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}
+.chip{padding:9px 16px;border-radius:20px;border:2px solid var(--sisu);background:var(--white);color:var(--sisu);font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;font-family:'Inter',sans-serif}
+.chip:hover{background:var(--sisu);color:white;transform:scale(1.04)}
+.text-input-row{display:flex;gap:10px;align-items:center}
+.text-input{flex:1;padding:12px 16px;border:2px solid var(--stone);border-radius:24px;font-family:'Inter',sans-serif;font-size:15px;color:var(--text);background:var(--bg);outline:none;transition:border 0.2s}
+.text-input:focus{border-color:var(--sisu);background:white}
+.send-btn{width:42px;height:42px;border-radius:50%;background:var(--sisu);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:white;font-size:18px;flex-shrink:0;transition:all 0.2s;box-shadow:0 2px 8px rgba(79,70,229,0.4)}
+.send-btn:hover{transform:scale(1.08)}
+
+.card-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.card-item{background:var(--sisu-pale);border:2px solid transparent;border-radius:12px;padding:12px 14px;cursor:pointer;transition:all 0.2s cubic-bezier(0.16,1,0.3,1)}
+.card-item:hover{border-color:var(--sisu);transform:translateX(2px)}
+.card-item.selected{border-color:var(--sisu);background:var(--sisu);color:white}
+.card-item .card-title{font-weight:600;font-size:14px}
+.card-item .card-sub{font-size:12px;opacity:0.7;margin-top:2px}
+.card-item .card-price{font-size:13px;font-weight:700;margin-top:4px;color:var(--sisu)}
+.card-item.selected .card-price{color:rgba(255,255,255,0.9)}
+
+/* Injectors */
+.injector-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+.injector-card{background:var(--sisu-pale);border:2px solid transparent;border-radius:12px;padding:12px 8px;cursor:pointer;transition:all 0.2s cubic-bezier(0.16,1,0.3,1);text-align:center}
+.injector-card:hover{border-color:var(--sisu);transform:translateY(-2px)}
+.injector-card.selected{border-color:var(--sisu);background:var(--sisu);color:white}
+.injector-photo{width:54px;height:54px;border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:22px;border:3px solid rgba(255,255,255,0.8);overflow:hidden;background:linear-gradient(135deg,#c7d2fe,#a5b4fc)}
+.injector-card.selected .injector-photo{border-color:rgba(255,255,255,0.4)}
+.injector-photo img{width:100%;height:100%;object-fit:cover}
+.injector-name{font-weight:700;font-size:13px}
+.injector-role{font-size:11px;opacity:0.65;margin-top:2px}
+.injector-badge{font-size:10px;font-weight:700;margin-top:5px;background:rgba(79,70,229,0.12);color:var(--sisu);padding:2px 7px;border-radius:10px;display:inline-block}
+.injector-card.selected .injector-badge{background:rgba(255,255,255,0.2);color:white}
+
+/* ── INJECTOR SEARCH BAR ── */
+.injector-search-wrap{
+  margin-top:12px;
+  border-top:1px solid var(--stone);
+  padding-top:12px;
+}
+.injector-search-label{
+  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;
+  color:var(--muted);margin-bottom:8px;
+}
+.injector-search-bar{
+  display:flex;align-items:center;gap:10px;
+  background:#1c1e21;border-radius:28px;
+  padding:10px 14px 10px 16px;
+  box-shadow:0 2px 12px rgba(0,0,0,0.18);
+  position:relative;
+}
+.injector-search-icon{
+  width:32px;height:32px;border-radius:50%;
+  background:linear-gradient(135deg,#3b82f6,#22c55e);
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;flex-shrink:0;
+}
+.injector-search-input{
+  flex:1;background:transparent;border:none;outline:none;
+  color:#e8eaed;font-family:'Inter',sans-serif;font-size:14px;
+  font-weight:400;
+}
+.injector-search-input::placeholder{color:#9aa0a6}
+.injector-search-mic{
+  width:30px;height:30px;border-radius:6px;
+  background:#3c4043;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;flex-shrink:0;color:#9aa0a6;font-size:14px;
+  transition:background 0.2s;
+}
+.injector-search-mic:hover{background:#555}
+.search-result-list{
+  margin-top:10px;display:flex;flex-direction:column;gap:6px;
+}
+.search-result-item{
+  display:flex;align-items:center;gap:10px;
+  background:white;border:2px solid var(--stone);border-radius:12px;
+  padding:10px 14px;cursor:pointer;transition:all 0.2s;
+  animation:popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+.search-result-item:hover{border-color:var(--sisu);background:var(--sisu-pale)}
+.search-result-item.selected{border-color:var(--sisu);background:var(--sisu);color:white}
+.search-result-avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#c7d2fe,#a5b4fc);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.search-result-name{font-weight:700;font-size:14px}
+.search-result-meta{font-size:12px;opacity:0.65;margin-top:1px}
+.search-result-loc{font-size:12px;color:var(--sisu);font-weight:600;margin-top:2px}
+.search-result-item.selected .search-result-loc{color:rgba(255,255,255,0.8)}
+.search-no-result{font-size:13px;color:var(--muted);text-align:center;padding:10px 0}
+
+/* Date/time */
+.date-nav{display:flex;align-items:center;justify-content:space-between;margin:10px 0 8px}
+.date-nav-btn{background:var(--sisu-pale);border:none;border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--sisu);font-weight:700;font-size:16px;transition:all 0.2s}
+.date-nav-btn:hover{background:var(--sisu);color:white}
+.date-nav-btn:disabled{opacity:0.3;cursor:not-allowed}
+.date-label{font-weight:700;font-size:14px;color:var(--navy)}
+.times-grid{display:flex;flex-wrap:wrap;gap:8px}
+.time-pill{padding:8px 14px;border-radius:20px;border:2px solid var(--stone);background:white;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;color:var(--text)}
+.time-pill:hover{border-color:var(--sisu);color:var(--sisu);transform:scale(1.06)}
+.time-pill.selected{background:var(--sisu);border-color:var(--sisu);color:white}
+
+/* Browse */
+.browse-section{margin-top:10px}
+.browse-toggle{width:100%;padding:10px 14px;background:transparent;border:2px dashed var(--stone);border-radius:12px;color:var(--muted);font-family:'Inter',sans-serif;font-size:13px;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:all 0.2s}
+.browse-toggle:hover{border-color:var(--sisu);color:var(--sisu)}
+.browse-section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin:10px 0 6px}
+
+/* Form */
+.field-row{margin-bottom:10px}
+.field-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:4px}
+.field-input{width:100%;padding:10px 14px;border:2px solid var(--stone);border-radius:10px;font-family:'Inter',sans-serif;font-size:15px;color:var(--text);background:white;outline:none;transition:border 0.2s}
+.field-input:focus{border-color:var(--sisu)}
+.field-input.valid{border-color:var(--success)}
+.field-row-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* Confirm */
+.confirm-card{background:linear-gradient(135deg,var(--sisu),var(--navy));border-radius:16px;padding:20px;color:white;margin-top:4px}
+.confirm-card .ctitle{font-size:22px;font-weight:700;margin-bottom:2px}
+.confirm-card .csub{font-size:13px;opacity:0.8;margin-bottom:16px}
+.confirm-details{background:rgba(255,255,255,0.12);border-radius:10px;padding:14px}
+.confirm-row{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.confirm-row:last-child{margin-bottom:0}
+.confirm-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+.confirm-info .clabel{font-size:10px;opacity:0.7;text-transform:uppercase;letter-spacing:0.08em}
+.confirm-info .cval{font-size:14px;font-weight:600;line-height:1.3}
+.confirm-provider-img{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#c7d2fe,#a5b4fc);display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid rgba(255,255,255,0.4);flex-shrink:0;overflow:hidden}
+.confirm-provider-img img{width:100%;height:100%;object-fit:cover}
+.confirm-actions{display:flex;gap:8px;margin-top:14px}
+.confirm-btn{flex:1;padding:10px;border-radius:10px;border:2px solid rgba(255,255,255,0.3);background:transparent;color:white;font-family:'Inter',sans-serif;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s}
+.confirm-btn:hover{background:rgba(255,255,255,0.15)}
+.confirm-btn.primary{background:white;color:var(--sisu);border-color:white}
+.confirm-btn.primary:hover{opacity:0.9}
+.edit-row{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.edit-pill{padding:7px 12px;border-radius:20px;border:1.5px solid rgba(255,255,255,0.35);background:transparent;color:white;font-family:'Inter',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:5px}
+.edit-pill:hover{background:rgba(255,255,255,0.15)}
+
+/* Promo */
+.promo-strip{background:linear-gradient(135deg,#fef2f2,#fee2e2);border:1px solid #fca5a5;border-radius:10px;padding:10px 14px;margin-top:8px;display:flex;gap:10px;align-items:center}
+.promo-strip .picon{font-size:20px}
+.promo-strip .ptxt{font-size:13px;font-weight:600;color:#991b1b}
+.promo-strip .psub{font-size:12px;color:#b91c1c;margin-top:1px}
+
+@keyframes popIn{from{opacity:0;transform:scale(0.85) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-8px)}}
+</style>
+</head>
+<body>
+
+<div class="chat-header">
+  <div class="header-avatar">👩‍⚕️</div>
+  <div class="header-info">
+    <div class="name">Susan · Sisu Concierge</div>
+    <div class="status">Online now</div>
+  </div>
+  <div class="header-logo">SISU</div>
+</div>
+
+<div id="progressBar" style="display:none">
+  <div class="progress-wrap">
+    <div style="position:relative;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px" id="pStepsOuter">
+      <div id="pTrack" style="position:absolute;top:50%;left:13px;right:13px;height:3px;background:var(--stone);transform:translateY(-50%);border-radius:2px;z-index:0"></div>
+      <div id="pFill" style="position:absolute;top:50%;left:13px;height:3px;background:var(--sisu);transform:translateY(-50%);border-radius:2px;z-index:1;width:0%;transition:width 0.5s cubic-bezier(0.16,1,0.3,1)"></div>
+      <div id="pDots" style="display:flex;justify-content:space-between;width:100%;position:relative;z-index:2"></div>
+    </div>
+    <div id="pLabels" style="display:flex;justify-content:space-between"></div>
+  </div>
+</div>
+
+<div class="messages-area" id="msgArea"></div>
+
+<div class="input-area" id="inputArea">
+  <div class="chips-wrap" id="chipsWrap" style="display:none"></div>
+  <div class="text-input-row" id="textInputRow" style="display:none">
+    <input class="text-input" id="mainInput" placeholder="Type here…">
+    <button class="send-btn" id="sendBtn">➤</button>
+  </div>
+</div>
+
+<script>
+const S = {
+  isReturning:null,
+  fname:'',lname:'',email:'',phone:'',postcode:'',
+  treatment:'',treatmentLabel:'',
+  injector:'',injectorLabel:'',injectorEmoji:'',
+  clinic:'',clinicLabel:'',clinicSub:'',timeSlot:'',day:0,
+};
+
+const INJECTORS = [
+  {id:'sam',  name:'Sam',   role:'Senior Injector', emoji:'💉', badge:'⭐ Most booked',
+   clinics:['SoHo','Flatiron'], bio:'5 yrs experience · specialises in natural results'},
+  {id:'emily',name:'Emily', role:'Aesthetic Nurse',  emoji:'✨', badge:'Available today',
+   clinics:['Upper East Side','Flatiron'], bio:'3 yrs experience · lip & skin specialist'},
+  {id:'any',  name:'Any',   role:'First available',  emoji:'🗓️', badge:'Soonest slot',
+   clinics:['SoHo','Flatiron','Upper East Side'], bio:'Matched to your preferred time'},
+];
+
+const CLINICS = [
+  {id:'soho',         label:'SoHo',          sub:'568 Broadway, Suite 104, New York',  emoji:'🏢'},
+  {id:'flatiron',     label:'Flatiron',       sub:'61 West 23rd Street, New York',      emoji:'🏙️'},
+  {id:'uppereastside',label:'Upper East Side',sub:'1049 Park Avenue, New York',         emoji:'🌆'},
+];
+
+const SLOTS = {
+  0:{soho:['10:00 AM','11:30 AM','1:15 PM','3:30 PM','5:00 PM'],flatiron:['9:30 AM','12:00 PM','2:45 PM','4:50 PM'],uppereastside:['11:00 AM','1:30 PM','4:00 PM','6:00 PM']},
+  1:{soho:['9:00 AM','11:00 AM','2:00 PM','4:30 PM'],flatiron:['10:30 AM','1:00 PM','3:30 PM','5:45 PM'],uppereastside:['9:30 AM','12:30 PM','3:00 PM']},
+  2:{soho:['8:30 AM','10:30 AM','1:00 PM','3:00 PM'],flatiron:['9:00 AM','11:30 AM','2:30 PM','4:00 PM'],uppereastside:['10:00 AM','1:30 PM','3:45 PM']},
+};
+const DAY_LABELS = ['Today','Tomorrow','Wed'];
+
+function scroll(){const a=document.getElementById('msgArea');setTimeout(()=>a.scrollTo({top:a.scrollHeight,behavior:'smooth'}),60)}
+
+function clearUI(){
+  document.getElementById('chipsWrap').style.display='none';
+  document.getElementById('textInputRow').style.display='none';
+  document.getElementById('mainInput').value='';
+  window._onSend=null;
+}
+
+function showChips(chips){
+  clearUI();
+  const w=document.getElementById('chipsWrap');
+  w.innerHTML='';w.style.display='flex';
+  chips.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='chip';b.textContent=c.label;
+    b.onclick=()=>{clearUI();c.action();};
+    w.appendChild(b);
+  });
+  scroll();
+}
+
+function showText(placeholder,onSubmit){
+  clearUI();
+  const row=document.getElementById('textInputRow');
+  const inp=document.getElementById('mainInput');
+  row.style.display='flex';inp.placeholder=placeholder||'Type here…';
+  window._onSend=onSubmit;
+  document.getElementById('sendBtn').onclick=doSend;
+  inp.onkeydown=e=>{if(e.key==='Enter')doSend()};
+  setTimeout(()=>inp.focus(),100);
+}
+
+function doSend(){
+  const v=document.getElementById('mainInput').value.trim();
+  if(v&&window._onSend)window._onSend(v);
+}
+
+function addMsg(who,html,delay=0){
+  return new Promise(r=>setTimeout(()=>{
+    const area=document.getElementById('msgArea');
+    const row=document.createElement('div');
+    row.className='msg-row '+who;
+    if(who==='sisu') row.innerHTML=`<div class="msg-avatar">👩‍⚕️</div><div class="bubble sisu">${html}</div>`;
+    else row.innerHTML=`<div class="bubble user">${html}</div>`;
+    area.appendChild(row);scroll();r();
+  },delay));
+}
+
+function typing(ms=850){
+  return new Promise(r=>{
+    const area=document.getElementById('msgArea');
+    const row=document.createElement('div');
+    row.className='msg-row sisu';row.id='typ';
+    row.innerHTML=`<div class="msg-avatar">👩‍⚕️</div><div class="bubble sisu"><div class="typing-dots"><span></span><span></span><span></span></div></div>`;
+    area.appendChild(row);scroll();
+    setTimeout(()=>{document.getElementById('typ')?.remove();r();},ms);
+  });
+}
+
+function addBubble(inner){
+  const area=document.getElementById('msgArea');
+  const row=document.createElement('div');
+  row.className='msg-row sisu';
+  row.innerHTML=`<div class="msg-avatar">👩‍⚕️</div><div class="bubble sisu" style="max-width:90%">${inner}</div>`;
+  area.appendChild(row);scroll();
+  return row;
+}
+
+// ── PROGRESS BAR ─────────────────────────────────────────
+const NEW_STEPS  = ['Treatment','Provider','Date & Time'];
+const RET_STEPS  = ['Treatment','Provider','Date & Time','Confirm'];
+
+function initProgress(isReturning){
+  const steps = isReturning ? RET_STEPS : NEW_STEPS;
+  window._progressSteps = steps;
+  const bar    = document.getElementById('progressBar');
+  const dotsEl = document.getElementById('pDots');
+  const labsEl = document.getElementById('pLabels');
+  bar.style.display = 'block';
+  dotsEl.innerHTML = '';
+  labsEl.innerHTML = '';
+  steps.forEach((_,i)=>{
+    const d = document.createElement('div');
+    d.id = 'pdot-'+i;
+    d.style.cssText = 'width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:2px solid var(--stone);background:var(--white);color:var(--muted);transition:all 0.4s cubic-bezier(0.16,1,0.3,1);flex-shrink:0';
+    d.textContent = i+1;
+    dotsEl.appendChild(d);
+    const l = document.createElement('div');
+    l.id = 'plbl-'+i;
+    l.style.cssText = 'font-size:10px;font-weight:600;color:var(--muted);text-align:center;flex:1;transition:color 0.3s';
+    l.textContent = steps[i];
+    labsEl.appendChild(l);
+  });
+  setProgress(0);
+}
+
+function setProgress(stepIndex){
+  const steps = window._progressSteps || [];
+  const n = steps.length;
+  steps.forEach((_,i)=>{
+    const dot = document.getElementById('pdot-'+i);
+    const lbl = document.getElementById('plbl-'+i);
+    if(!dot) return;
+    if(i < stepIndex){
+      dot.style.background='var(--sisu)';dot.style.borderColor='var(--sisu)';dot.style.color='white';
+      dot.style.boxShadow='none';
+      if(lbl){lbl.style.color='var(--sisu)';lbl.style.opacity='0.6';}
+    } else if(i === stepIndex){
+      dot.style.background='var(--sisu)';dot.style.borderColor='var(--sisu)';dot.style.color='white';
+      dot.style.boxShadow='0 0 0 4px rgba(79,70,229,0.2)';
+      if(lbl){lbl.style.color='var(--sisu)';lbl.style.opacity='1';}
+    } else {
+      dot.style.background='var(--white)';dot.style.borderColor='var(--stone)';dot.style.color='var(--muted)';
+      dot.style.boxShadow='none';
+      if(lbl){lbl.style.color='var(--muted)';lbl.style.opacity='1';}
+    }
+  });
+  const pct = n <= 1 ? 0 : (stepIndex / (n-1)) * 100;
+  const fill = document.getElementById('pFill');
+  if(fill) fill.style.width = pct + '%';
+}
+
+
+async function start(){
+  // Show a default 3-step bar immediately (updates to 4 if returning)
+  initProgress(false);
+  setProgress(0);
+  await typing(800);
+  await addMsg('sisu','Hey! 👋 I\'m Susan, your Sisu concierge. Let\'s get you booked in.');
+  await typing(600);
+  await addMsg('sisu','Have you visited Sisu before?');
+  showChips([
+    {label:'🆕 First time!',   action:goNew},
+    {label:'👋 Welcome back',  action:goReturning},
+  ]);
+}
+
+async function goNew(){
+  S.isReturning=false;
+  await addMsg('user','First time!');
+  await typing(700);
+  await addMsg('sisu','Welcome! 🎉 Your <strong>first consultation is complimentary</strong>, with treatment available the same day.');
+  await typing(500);
+  await addMsg('sisu','What\'s your Eircode?');
+  clearUI();
+  const area=document.getElementById('msgArea');
+  const pcRow=document.createElement('div');
+  pcRow.className='msg-row sisu';
+  pcRow.innerHTML=`
+    <div class="msg-avatar">👩‍⚕️</div>
+    <div class="bubble sisu">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em">Eircode</div>
+      <input id="eircode-input" class="field-input" type="text" placeholder="e.g. D06 W3K2"
+        inputmode="text" autocomplete="postal-code"
+        maxlength="8"
+        style="font-size:18px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;width:100%">
+      <div style="font-size:11px;color:var(--muted);margin-top:6px">We'll find your nearest clinic automatically</div>
+    </div>
+  `;
+  area.appendChild(pcRow);
+  scroll();
+  setTimeout(()=>{
+    const inp=document.getElementById('eircode-input');
+    if(!inp)return;
+    inp.focus();
+    inp.addEventListener('input',()=>{
+      inp.value=inp.value.toUpperCase().replace(/[^A-Z0-9 ]/g,'');
+      // Irish Eircode: 3 chars + space + 4 chars = 7, or routing key only (3 chars)
+      // Auto-advance when full 7-char eircode entered (e.g. D06W3K2 or D06 W3K2)
+      const clean=inp.value.replace(/\s/g,'');
+      if(clean.length>=7){
+        inp.disabled=true;
+        inp.style.borderColor='var(--success)';
+        S.postcode=inp.value.trim();
+        setTimeout(async()=>{
+          await addMsg('user',S.postcode);
+          await typing(600);
+          await collectDetails();
+        },300);
+      }
+    });
+    // Also auto-advance on 3-char routing key if user hits space or we detect a pause
+    inp.addEventListener('keydown',e=>{
+      if(e.key==='Enter'){
+        const clean=inp.value.replace(/\s/g,'');
+        if(clean.length>=3){
+          inp.disabled=true;inp.style.borderColor='var(--success)';
+          S.postcode=inp.value.trim();
+          setTimeout(async()=>{
+            await addMsg('user',S.postcode);
+            await typing(600);
+            await collectDetails();
+          },300);
+        }
+      }
+    });
+  },100);
+}
+
+async function collectDetails(){
+  await addMsg('sisu','Just a few quick details 📋');
+  clearUI();
+  const area=document.getElementById('msgArea');
+  const row=document.createElement('div');
+  row.className='msg-row sisu';
+  row.innerHTML=`
+    <div class="msg-avatar">👩‍⚕️</div>
+    <div class="bubble sisu">
+      <div class="field-row-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="field-row"><div class="field-label">First Name</div><input class="field-input" id="ff-fn" placeholder="Jane" autocomplete="given-name"></div>
+        <div class="field-row"><div class="field-label">Last Name</div><input class="field-input" id="ff-ln" placeholder="Smith" autocomplete="family-name"></div>
+      </div>
+      <div class="field-row" style="margin-top:8px"><div class="field-label">Email</div><input class="field-input" id="ff-em" type="email" placeholder="jane@email.com" autocomplete="email"></div>
+      <div class="field-row" style="margin-top:8px"><div class="field-label">Phone</div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <div style="padding:10px 12px;border:2px solid var(--stone);border-radius:10px;font-size:15px;font-weight:600;background:white;color:var(--text);white-space:nowrap;flex-shrink:0">🇮🇪 +353</div>
+          <input class="field-input" id="ff-ph" type="tel" placeholder="87 000 0000" autocomplete="tel" inputmode="tel" style="flex:1">
+        </div>
+      </div>
+    </div>
+  `;
+  area.appendChild(row);scroll();
+  setTimeout(()=>{
+    ['ff-fn','ff-ln','ff-em','ff-ph'].forEach(id=>document.getElementById(id)?.addEventListener('input',checkForm));
+    document.getElementById('ff-fn')?.focus();
+  },100);
+}
+
+function checkForm(){
+  const fn=document.getElementById('ff-fn')?.value.trim();
+  const ln=document.getElementById('ff-ln')?.value.trim();
+  const em=document.getElementById('ff-em')?.value.trim();
+  const ph=document.getElementById('ff-ph')?.value.trim();
+  const ok=fn?.length>=2&&ln?.length>=2&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)&&ph?.replace(/[\s\-]/g,'').length>=9;
+  if(ok){
+    S.fname=fn;S.lname=ln;S.email=em;S.phone=ph;
+    ['ff-fn','ff-ln','ff-em','ff-ph'].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el){el.style.borderColor='var(--success)';el.disabled=true;}
+    });
+    setTimeout(afterDetails,700);
+  }
+}
+
+async function afterDetails(){
+  await typing(600);
+  await addMsg('sisu',`Thanks ${S.fname}! ✅ Now let's choose your treatment.`);
+  setProgress(0);
+  showTreatmentNew();
+}
+
+async function goReturning(){
+  S.isReturning=true;
+  initProgress(true);
+  await addMsg('user','Welcome back!');
+  await typing(700);
+  await addMsg('sisu','Great to see you again 😊 Enter your email and I\'ll pull up your profile.');
+  showText('your@email.com',async v=>{
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){document.getElementById('mainInput').style.borderColor='var(--promo)';return;}
+    S.email=v;
+    await addMsg('user',v);
+    await typing(900);
+    await addMsg('sisu',`Magic link sent to <strong>${v}</strong> ✉️`);
+    await typing(1400);
+    await addMsg('sisu','Verified! Welcome back 🎉');
+    setProgress(0);
+    showTreatmentReturning();
+  });
+}
+
+// ── TREATMENT NEW ─────────────────────────────────────────
+function showTreatmentNew(){
+  clearUI();
+  const area=document.getElementById('msgArea');
+  const row=document.createElement('div');
+  row.className='msg-row sisu';
+  const bid='br'+Date.now();
+  row.innerHTML=`
+    <div class="msg-avatar">👩‍⚕️</div>
+    <div class="bubble sisu">
+      <div style="font-weight:600;margin-bottom:10px">What brings you to Sisu? 💉</div>
+      <div class="card-list" id="tnCards">
+        <div class="card-item selected" onclick="pickTN(this,'consult','Complimentary Consultation')">
+          <div class="card-title">🎁 Complimentary Consultation</div>
+          <div class="card-sub">Meet a provider · discuss your goals · 30 min</div>
+          <div class="card-price">Free</div>
+        </div>
+      </div>
+      <div class="browse-section">
+        <button class="browse-toggle" onclick="toggleBrowse('${bid}',this)"><span>Browse all treatments</span><span id="barr-${bid}">▼</span></button>
+        <div id="${bid}" style="display:none" class="browse-content">
+          <div class="browse-section-label">📦 Packages</div>
+          <div class="card-list">
+            <div class="card-item" onclick="pickTN(this,'sig','Sisu Signature')"><div class="card-title">Sisu Signature</div><div class="card-sub">3 anti-wrinkle + 1ml filler</div><div class="card-price">€850</div></div>
+            <div class="card-item" onclick="pickTN(this,'shine','Sisu Shine')"><div class="card-title">Sisu Shine</div><div class="card-sub">3 anti-wrinkle + 2× Skinvive™</div><div class="card-price">€1,200</div></div>
+          </div>
+          <div class="browse-section-label">💉 Anti-Wrinkle</div>
+          <div class="card-list">
+            <div class="card-item" onclick="pickTN(this,'botox','Anti-Wrinkle Injections')"><div class="card-title">Anti-Wrinkle / Botox</div><div class="card-sub">Fine lines & wrinkles</div><div class="card-price">From €200</div></div>
+            <div class="card-item" onclick="pickTN(this,'masseter','Masseter · Jaw Slimming')"><div class="card-title">Masseter · Jaw Slimming</div><div class="card-sub">Slimming & grinding relief</div><div class="card-price">€450</div></div>
+            <div class="card-item" onclick="pickTN(this,'traptox','TrapTox')"><div class="card-title">TrapTox</div><div class="card-sub">Neck & shoulder relief</div><div class="card-price">€600</div></div>
+          </div>
+          <div class="browse-section-label">💋 Dermal Fillers</div>
+          <div class="card-list">
+            <div class="card-item" onclick="pickTN(this,'lip','Lip Filler')"><div class="card-title">Lip Filler</div><div class="card-sub">Natural plump & definition</div><div class="card-price">From €350/ml</div></div>
+            <div class="card-item" onclick="pickTN(this,'cheek','Cheek Filler')"><div class="card-title">Cheek Filler</div><div class="card-sub">Restore volume & lift</div><div class="card-price">From €400/ml</div></div>
+            <div class="card-item" onclick="pickTN(this,'jaw','Jawline & Chin Filler')"><div class="card-title">Jawline & Chin Filler</div><div class="card-sub">Definition & sculpting</div><div class="card-price">From €400/ml</div></div>
+          </div>
+          <div class="browse-section-label">✨ Skin Treatments</div>
+          <div class="card-list">
+            <div class="card-item" onclick="pickTN(this,'rejuran','Rejuran')"><div class="card-title">Rejuran</div><div class="card-sub">Glass skin & healing glow</div><div class="card-price">€650</div></div>
+            <div class="card-item" onclick="pickTN(this,'sculptra','Sculptra')"><div class="card-title">Sculptra</div><div class="card-sub">Natural collagen stimulation</div><div class="card-price">From €700/vial</div></div>
+            <div class="card-item" onclick="pickTN(this,'pn','Polynucleotides')"><div class="card-title">Polynucleotides</div><div class="card-sub">Deep skin regeneration</div><div class="card-price">€550</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  area.appendChild(row);
+  S.treatment='consult';S.treatmentLabel='Complimentary Consultation';
+  scroll();
+}
+
+function pickTN(el,id,label){
+  document.querySelectorAll('#tnCards .card-item,.browse-content .card-item').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  S.treatment=id;S.treatmentLabel=label;
+  setTimeout(async()=>{
+    await addMsg('user',label);
+    setProgress(1);
+    await typing(600);
+    showInjectors();
+  },400);
+}
+
+function toggleBrowse(bid,btn){
+  const el=document.getElementById(bid);const arr=document.getElementById('barr-'+bid);
+  if(!el)return;const open=el.style.display==='block';
+  el.style.display=open?'none':'block';
+  if(arr)arr.textContent=open?'▼':'▲';
+  scroll();
+}
+
+// ── TREATMENT RETURNING ───────────────────────────────────
+function showTreatmentReturning(){
+  clearUI();
+  const area=document.getElementById('msgArea');
+  const row=document.createElement('div');
+  row.className='msg-row sisu';
+  row.innerHTML=`
+    <div class="msg-avatar">👩‍⚕️</div>
+    <div class="bubble sisu">
+      <div class="promo-strip"><div class="picon">🔥</div><div><div class="ptxt">February Offers — save up to 25%</div><div class="psub">Limited time packages</div></div></div>
+      <div style="font-weight:600;margin:12px 0 6px">Choose your treatment 💉</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Last visit: Anti-Wrinkle · Forehead + Frown</div>
+      <div class="card-list" id="trCards">
+        <div class="card-item" onclick="pickTR(this,'glow','Glow Package')">
+          <div style="font-size:10px;background:var(--promo);color:white;display:inline-block;padding:2px 8px;border-radius:10px;font-weight:700;margin-bottom:4px">SAVE 25%</div>
+          <div class="card-title">Glow Package</div><div class="card-sub">Anti-wrinkle 30u + Filler 1ml</div>
+          <div class="card-price" style="color:var(--promo)"><s style="opacity:0.5">€650</s> €487</div>
+        </div>
+        <div class="card-item" onclick="pickTR(this,'refresh','Refresh & Rejuvenate')">
+          <div style="font-size:10px;background:var(--promo);color:white;display:inline-block;padding:2px 8px;border-radius:10px;font-weight:700;margin-bottom:4px">SAVE 20%</div>
+          <div class="card-title">Refresh & Rejuvenate</div><div class="card-sub">Anti-wrinkle 50u + Skin Booster</div>
+          <div class="card-price" style="color:var(--promo)"><s style="opacity:0.5">€550</s> €440</div>
+        </div>
+        <div class="card-item selected" onclick="pickTR(this,'last','Anti-Wrinkle · Forehead + Frown')">
+          <div class="card-title">Anti-Wrinkle · Forehead + Frown</div><div class="card-sub">30 units · Your usual</div>
+          <div class="card-price">€300</div>
+        </div>
+        <div class="card-item" onclick="pickTR(this,'fullface','Full Face Anti-Wrinkle')">
+          <div class="card-title">Full Face Anti-Wrinkle</div><div class="card-sub">50 units · Forehead, frown & crow's feet</div>
+          <div class="card-price">€450</div>
+        </div>
+      </div>
+    </div>
+  `;
+  area.appendChild(row);
+  S.treatment='last';S.treatmentLabel='Anti-Wrinkle · Forehead + Frown';
+  scroll();
+}
+
+function pickTR(el,id,label){
+  document.querySelectorAll('#trCards .card-item').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');S.treatment=id;S.treatmentLabel=label;
+  setTimeout(async()=>{
+    await addMsg('user',label);
+    setProgress(1);
+    await typing(600);
+    showInjectors();
+  },400);
+}
+
+// ── INJECTORS + SEARCH ────────────────────────────────────
+function showInjectors(){
+  clearUI();
+  const area=document.getElementById('msgArea');
+  const row=document.createElement('div');
+  row.className='msg-row sisu';
+  const sid='srch'+Date.now();
+
+  const cards=INJECTORS.map(inj=>`
+    <div class="injector-card" id="inj-${inj.id}" onclick="pickInj('${inj.id}','${inj.name}','${inj.emoji}')">
+      <div class="injector-photo">${inj.emoji}</div>
+      <div class="injector-name">${inj.name}</div>
+      <div class="injector-role">${inj.role}</div>
+      <div class="injector-badge">${inj.badge}</div>
+    </div>
+  `).join('');
+
+  row.innerHTML=`
+    <div class="msg-avatar">👩‍⚕️</div>
+    <div class="bubble sisu" style="max-width:90%">
+      <div style="font-weight:600;margin-bottom:10px">Who would you like to see? 👩‍⚕️</div>
+      <div class="injector-grid">${cards}</div>
+
+      <div class="injector-search-wrap">
+        <div class="injector-search-label">Or search for your injector</div>
+        <div class="injector-search-bar">
+          <div class="injector-search-icon">🔍</div>
+          <input class="injector-search-input" id="${sid}-input" placeholder="Search by name or clinic…" autocomplete="off">
+          <div class="injector-search-mic" title="Voice search">🎤</div>
+        </div>
+        <div id="${sid}-results" class="search-result-list"></div>
+      </div>
+    </div>
+  `;
+  area.appendChild(row);
+  scroll();
+
+  // Wire up live search
+  const inp=document.getElementById(`${sid}-input`);
+  const res=document.getElementById(`${sid}-results`);
+  if(inp){
+    inp.addEventListener('input',()=>runSearch(inp.value,res,sid));
+    inp.addEventListener('focus',()=>{if(inp.value.trim())runSearch(inp.value,res,sid)});
+  }
+}
+
+function runSearch(query,resultsEl,sid){
+  if(!query.trim()){resultsEl.innerHTML='';return;}
+  const q=query.toLowerCase();
+  const matches=INJECTORS.filter(i=>
+    i.name.toLowerCase().includes(q)||
+    i.role.toLowerCase().includes(q)||
+    i.clinics.some(c=>c.toLowerCase().includes(q))
+  );
+  if(!matches.length){
+    resultsEl.innerHTML=`<div class="search-no-result">No injectors found matching "<strong>${query}</strong>"</div>`;
+    return;
+  }
+  resultsEl.innerHTML=matches.map(inj=>`
+    <div class="search-result-item" id="${sid}-sr-${inj.id}" onclick="pickInjFromSearch('${inj.id}','${inj.name}','${inj.emoji}','${sid}')">
+      <div class="search-result-avatar">${inj.emoji}</div>
+      <div style="flex:1">
+        <div class="search-result-name">${inj.name}</div>
+        <div class="search-result-meta">${inj.role} · ${inj.bio}</div>
+        <div class="search-result-loc">📍 ${inj.clinics.join(' · ')}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function pickInjFromSearch(id,name,emoji,sid){
+  // highlight in search results
+  document.querySelectorAll(`[id^="${sid}-sr-"]`).forEach(el=>el.classList.remove('selected'));
+  document.getElementById(`${sid}-sr-${id}`)?.classList.add('selected');
+  // sync with grid
+  INJECTORS.forEach(i=>document.getElementById('inj-'+i.id)?.classList.remove('selected'));
+  document.getElementById('inj-'+id)?.classList.add('selected');
+  S.injector=id;S.injectorLabel=name;S.injectorEmoji=emoji;
+  setTimeout(async()=>{
+    await addMsg('user',name);
+    await typing(600);
+    showClinic();
+  },450);
+}
+
+function pickInj(id,name,emoji){
+  INJECTORS.forEach(i=>document.getElementById('inj-'+i.id)?.classList.remove('selected'));
+  document.getElementById('inj-'+id)?.classList.add('selected');
+  S.injector=id;S.injectorLabel=name;S.injectorEmoji=emoji;
+  setTimeout(async()=>{
+    await addMsg('user',name);
+    await typing(600);
+    showClinic();
+  },400);
+}
+
+// ── CLINIC + TIME ─────────────────────────────────────────
+function showClinic(){
+  clearUI();
+  const area=document.getElementById('msgArea');
+  const row=document.createElement('div');
+  row.className='msg-row sisu';
+  const wid='cw'+Date.now();
+
+  const clinicCards=CLINICS.map((c,i)=>`
+    <div class="card-item${i===0?' selected':''}" id="${wid}-${c.id}" onclick="pickClinic('${wid}','${c.id}','${c.label}','${c.sub}')">
+      <div class="card-title">${c.emoji} ${c.label}</div>
+      <div class="card-sub">${c.sub}</div>
+    </div>
+  `).join('');
+
+  const initSlots=buildSlotHTML(wid,0,CLINICS[0].id);
+
+  row.innerHTML=`
+    <div class="msg-avatar">👩‍⚕️</div>
+    <div class="bubble sisu">
+      <div style="font-weight:600;margin-bottom:10px">Choose clinic & time 📍</div>
+      <div class="card-list" id="${wid}-clinics">${clinicCards}</div>
+      <div class="date-nav">
+        <button class="date-nav-btn" id="${wid}-prev" onclick="changeDay('${wid}',-1)" disabled>‹</button>
+        <div class="date-label" id="${wid}-dl">Today</div>
+        <button class="date-nav-btn" id="${wid}-next" onclick="changeDay('${wid}',1)">›</button>
+      </div>
+      <div class="times-grid" id="${wid}-times">${initSlots}</div>
+    </div>
+  `;
+  area.appendChild(row);
+
+  window['_cw_'+wid]={clinic:CLINICS[0].id,clinicLabel:CLINICS[0].label,clinicSub:CLINICS[0].sub,day:0,time:''};
+  const firstSlot=(SLOTS[0]||{})[CLINICS[0].id]?.[0];
+  if(firstSlot)window['_cw_'+wid].time=firstSlot;
+  setTimeout(()=>document.querySelector(`#${wid}-times .time-pill`)?.classList.add('selected'),60);
+  scroll();
+}
+
+function buildSlotHTML(wid,day,clinic){
+  const slots=(SLOTS[day]||{})[clinic]||[];
+  return slots.map(t=>`<div class="time-pill" onclick="pickTime('${wid}','${t}',this)">${t}</div>`).join('');
+}
+
+function pickClinic(wid,id,label,sub){
+  const ws=window['_cw_'+wid];if(!ws)return;
+  ws.clinic=id;ws.clinicLabel=label;ws.clinicSub=sub;ws.time='';
+  document.querySelectorAll(`#${wid}-clinics .card-item`).forEach(c=>c.classList.remove('selected'));
+  document.getElementById(`${wid}-${id}`)?.classList.add('selected');
+  refreshSlots(wid);
+}
+
+function changeDay(wid,dir){
+  const ws=window['_cw_'+wid];if(!ws)return;
+  ws.day=Math.max(0,Math.min(2,ws.day+dir));
+  document.getElementById(`${wid}-prev`).disabled=ws.day===0;
+  document.getElementById(`${wid}-next`).disabled=ws.day===2;
+  document.getElementById(`${wid}-dl`).textContent=DAY_LABELS[ws.day];
+  ws.time='';refreshSlots(wid);
+}
+
+function refreshSlots(wid){
+  const ws=window['_cw_'+wid];if(!ws)return;
+  const grid=document.getElementById(`${wid}-times`);
+  if(!grid)return;
+  grid.innerHTML=buildSlotHTML(wid,ws.day,ws.clinic);scroll();
+}
+
+function pickTime(wid,t,el){
+  const ws=window['_cw_'+wid];
+  el.closest('.times-grid')?.querySelectorAll('.time-pill').forEach(p=>p.classList.remove('selected'));
+  el.classList.add('selected');
+  if(ws)ws.time=t;
+  setTimeout(()=>confirmBooking(wid),500);
+}
+
+// ── CONFIRMATION ──────────────────────────────────────────
+async function confirmBooking(wid){
+  const ws=window['_cw_'+wid];
+  if(!ws||!ws.time)return;
+  S.clinic=ws.clinic;S.clinicLabel=ws.clinicLabel;S.clinicSub=ws.clinicSub;
+  S.timeSlot=ws.time;S.day=ws.day;
+  const dateStr=DAY_LABELS[ws.day];
+  clearUI();
+  await addMsg('user',`${ws.clinicLabel} · ${dateStr} · ${ws.time}`);
+  // returning: step 3 = confirm dot; new: all done (mark step 2 as active, then show card)
+  setProgress(S.isReturning ? 3 : 2);
+  await typing(800);
+  showConfirmCard(dateStr);
+}
+
+function showConfirmCard(dateStr){
+  const area=document.getElementById('msgArea');
+  const row=document.createElement('div');
+  row.className='msg-row sisu';
+  row.innerHTML=`
+    <div class="msg-avatar">👩‍⚕️</div>
+    <div class="bubble sisu" style="max-width:92%">
+      <div class="confirm-card">
+        <div class="ctitle">You're booked! 🎉</div>
+        <div class="csub">We look forward to seeing you at Sisu.</div>
+        <div class="confirm-details">
+          <div class="confirm-row">
+            <div class="confirm-icon">💉</div>
+            <div class="confirm-info"><div class="clabel">Treatment</div><div class="cval">${S.treatmentLabel}</div></div>
+          </div>
+          <div class="confirm-row">
+            <div class="confirm-provider-img">${S.injectorEmoji}</div>
+            <div class="confirm-info"><div class="clabel">Provider</div><div class="cval">${S.injectorLabel}</div></div>
+          </div>
+          <div class="confirm-row">
+            <div class="confirm-icon">📍</div>
+            <div class="confirm-info"><div class="clabel">Location</div><div class="cval">${S.clinicLabel}<br><span style="font-size:12px;opacity:0.75;font-weight:400">${S.clinicSub}</span></div></div>
+          </div>
+          <div class="confirm-row">
+            <div class="confirm-icon">🕐</div>
+            <div class="confirm-info"><div class="clabel">Date & Time</div><div class="cval">${dateStr} · ${S.timeSlot}</div></div>
+          </div>
+        </div>
+        <div class="confirm-actions">
+          <button class="confirm-btn primary" onclick="alert('Opening calendar…')">📅 Add to Calendar</button>
+          <button class="confirm-btn" onclick="alert('Email sent!')">📧 Email me</button>
+        </div>
+        <div class="edit-row">
+          <button class="edit-pill" onclick="editTreatment()">✏️ Treatment</button>
+          <button class="edit-pill" onclick="editProvider()">✏️ Provider</button>
+          <button class="edit-pill" onclick="editDateTime()">✏️ Date & time</button>
+        </div>
+      </div>
+    </div>
+  `;
+  area.appendChild(row);
+  clearUI();
+  scroll();
+  setTimeout(async()=>{
+    await typing(900);
+    await addMsg('sisu','See you soon! 💙 A confirmation will be sent to your email. Reply here anytime.');
+  },300);
+}
+
+async function editTreatment(){
+  await addMsg('user','Edit treatment');
+  await typing(500);
+  S.isReturning?showTreatmentReturning():showTreatmentNew();
+}
+async function editProvider(){
+  await addMsg('user','Edit provider');
+  await typing(500);
+  showInjectors();
+}
+async function editDateTime(){
+  await addMsg('user','Edit date & time');
+  await typing(500);
+  showClinic();
+}
+
+window.addEventListener('DOMContentLoaded',start);
+</script>
+</body>
+</html>
